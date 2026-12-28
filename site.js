@@ -1,60 +1,62 @@
-/* Public page: local interactions only. Private beta link is validated against
-   the actual GitHub release route; no credentials, analytics, or embedded forms. */
 (() => {
-  const menu=document.querySelector("#menu-toggle");
-  const nav=document.querySelector("#primary-nav");
+  const menu=document.querySelector("#menu-toggle"),nav=document.querySelector("#primary-nav");
   function closeMenu(){menu.setAttribute("aria-expanded","false");nav.classList.remove("is-open");}
   menu.addEventListener("click",()=>{const open=menu.getAttribute("aria-expanded")!=="true";menu.setAttribute("aria-expanded",String(open));nav.classList.toggle("is-open",open);});
   nav.addEventListener("click",e=>{if(e.target.closest("a"))closeMenu();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.getAttribute("aria-expanded")==="true"){closeMenu();menu.focus();}});
-  const media=matchMedia("(min-width:761px)");media.addEventListener?.("change",e=>{if(e.matches)closeMenu();});
+  matchMedia("(min-width:761px)").addEventListener?.("change",e=>{if(e.matches)closeMenu();});
 
-  // Keep the original local art if a newly supplied concept image is not yet
-  // present. Missing assets must never create a broken hero or gallery tile.
-  const preferred=new Map();
-  document.querySelectorAll("img[data-preferred]").forEach(img=>{
-    const name=img.dataset.preferred;
-    if(!/^assets\/gatherwyn-[a-z]+\.webp$/.test(name))return;
-    if(!preferred.has(name))preferred.set(name,new Promise(resolve=>{const test=new Image();test.onload=()=>resolve(name);test.onerror=()=>resolve(null);test.src=name;}));
-    preferred.get(name).then(src=>{if(src)img.src=src;});
-  });
-
-  const gallery=document.querySelector("#gallery");
-  const slides=[...gallery.querySelectorAll("[data-slide]")];
-  const thumbs=[...gallery.querySelectorAll("[data-index]")];
-  const counter=document.querySelector("#gallery-count");
+  // Original fictional concept scenes: every scene describes real project
+  // capabilities cautiously and never claims this is actual gameplay.
+  const places=[
+    {name:"LA SOGLIA",roman:"I",datum:"PRIMA PAGINA · IL PROLOGO",title:"Ogni storia ha un inizio.",quote:"«La porta era aperta. Nessuno ricordava di averla lasciata così.»",body:"Il gruppo decide cosa fare, dove andare, come affrontare gli imprevisti. Gatherwyn mette la campagna, le mappe e i personaggi nello stesso mondo digitale.",tag:"CAMPAGNE",image:"assets/gatherwyn-cinematic.webp",alt:"Illustrazione concept: rovine e un gruppo di viaggiatori in una valle."},
+    {name:"LA LOCANDA",roman:"II",datum:"SECONDA PAGINA · I PERSONAGGI",title:"Il gruppo fa la storia.",quote:"«La locandiera posa quattro bicchieri sul tavolo. Uno è già pieno.»",body:"Scegliete il personaggio, tenete a portata di mano schede ed equipaggiamento e condividete il tavolo. Le sessioni locali e online via Steam sono in collaudo; la scelta di parlare o agire resta vostra.",tag:"IL GRUPPO",image:"assets/gatherwyn-party.webp",alt:"Illustrazione concept: avventurieri riuniti intorno a un tavolo di una locanda."},
+    {name:"IL CROCEVIA",roman:"III",datum:"TERZA PAGINA · L'ATLANTE",title:"Il mondo non è una lista.",quote:"«Tre strade partono dalla piazza. Soltanto una compare sulle vecchie mappe.»",body:"Mappe collegate, atlante, città e mappe tattiche: il mondo è un luogo da esplorare, non una sequenza obbligatoria. Il diario conserva ciò che il gruppo ha scoperto, aiutando a riprendere la campagna.",tag:"MAPPE E DIARIO",image:"assets/gatherwyn-atlas.webp",alt:"Illustrazione concept: una carta fantasy su pergamena con città, strade e montagne."},
+    {name:"IL SENTIERO",roman:"IV",datum:"QUARTA PAGINA · IL MASTER",title:"Iris accompagna il viaggio.",quote:"«Il sigillo pulsa appena. Prima di toccarlo, qualcuno nota un'incisione sul bordo.»",body:"Iris è un Master IA sperimentale: interpreta le richieste, narra e propone situazioni legate al mondo. Le regole e i risultati restano nel motore. È possibile giocare anche con un Master umano.",tag:"IRIS · IN SVILUPPO",image:"assets/gatherwyn-hero.webp",alt:"Illustrazione concept: un tavolo del cartografo con mappa, miniature e una candela."}
+  ];
+  const byId=id=>document.getElementById(id);
+  const buttons=[...document.querySelectorAll("button[data-place]")];
+  const note=byId("field-note");
   let selection=0;
-  function show(index,focus=false){
-    selection=(index+slides.length)%slides.length;
-    slides.forEach((slide,i)=>{const active=i===selection;slide.hidden=!active;slide.classList.toggle("is-active",active);slide.setAttribute("aria-hidden",String(!active));});
-    thumbs.forEach((thumb,i)=>thumb.setAttribute("aria-pressed",String(i===selection)));
-    counter.textContent=String(selection+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
-    if(focus)thumbs[selection].focus();
+  function show(index,announce=true){
+    selection=(index+places.length)%places.length;
+    const p=places[selection],number=String(selection+1).padStart(2,"0");
+    byId("note-kicker").textContent=number+" / "+p.name;
+    byId("note-page").textContent=p.roman;
+    byId("note-datum").textContent=p.datum;
+    byId("note-title").textContent=p.title;
+    byId("note-quote").textContent=p.quote;
+    byId("note-body").textContent=p.body;
+    byId("note-tag").textContent=p.tag;
+    const img=byId("note-image");img.src=p.image;img.alt=p.alt;
+    byId("note-count").textContent=number+" / 04";
+    buttons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.place)===selection)));
+    if(announce)byId("note-live").textContent="Capitolo "+number+": "+p.name+". "+p.title;
   }
-  document.querySelector("#gallery-prev").addEventListener("click",()=>show(selection-1));
-  document.querySelector("#gallery-next").addEventListener("click",()=>show(selection+1));
-  thumbs.forEach((thumb,i)=>thumb.addEventListener("click",()=>show(i)));
-  gallery.addEventListener("keydown",e=>{
+  buttons.forEach(b=>b.addEventListener("click",()=>show(Number(b.dataset.place))));
+  byId("place-prev").addEventListener("click",()=>show(selection-1));
+  byId("place-next").addEventListener("click",()=>show(selection+1));
+  document.querySelector(".table-spread").addEventListener("keydown",e=>{
     if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
-    e.preventDefault();show(e.key==="Home"?0:e.key==="End"?slides.length-1:selection+(e.key==="ArrowLeft"?-1:1),true);
+    if(!e.target.closest("button"))return;
+    e.preventDefault();show(e.key==="Home"?0:e.key==="End"?places.length-1:selection+(e.key==="ArrowLeft"?-1:1));
+    if(e.target.matches("[data-place]")){const group=e.target.closest(".atlas-map,.atlas-index");group?.querySelector("[data-place='"+selection+"']")?.focus();}
   });
-  const rail=[...document.querySelectorAll(".section-rail a")];
-  function updateRail(){let current=rail[0];for(const link of rail){const section=document.getElementById(link.dataset.section);if(section&&section.getBoundingClientRect().top<=innerHeight*.45)current=link;}document.querySelector(".section-rail").classList.toggle("on-paper",current.dataset.section==="notizie"||current.dataset.section==="manuale");rail.forEach(link=>{link.classList.toggle("active",link===current);if(link===current)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current");});}
-  let scheduled=false;addEventListener("scroll",()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;updateRail();});}},{passive:true});addEventListener("resize",updateRail);updateRail();
-
-  const link=document.querySelector("#release-link"),unavailable=document.querySelector("#release-unavailable");
+  const link=byId("release-link"),unavailable=byId("release-unavailable");
   function trustedArea(value){
     if(typeof value!=="string"||value.length>240)return null;
     try{const u=new URL(value);if(u.protocol!=="https:"||u.hostname!=="github.com"||u.username||u.password||u.search||u.hash)return null;
       if(!/^\/andrea-cantatore\/gatherwyn-beta\/releases\/download\/[A-Za-z0-9._-]+\/GatherwynLauncher\.exe$/.test(u.pathname))return null;
-      return u.href;
+      return u;
     }catch{return null;}
   }
   async function loadRelease(){
     try{const response=await fetch("./release.json",{cache:"no-store",credentials:"omit"});if(!response.ok)return;
       const data=await response.json(),url=trustedArea(data?.testerArea);
       if(data?.schemaVersion!==1||data?.access!=="invite-only"||!url)return;
-      link.href=url;link.hidden=false;unavailable.hidden=true;
+      link.href=url.href;link.hidden=false;unavailable.hidden=true;
+      const version=url.pathname.match(/\/download\/(v[0-9]+\.[0-9]+\.[0-9]+(?:-beta)?)\//i)?.[1];
+      if(version)byId("release-version").textContent="Beta "+version.replace(/^v/i,"").replace(/-beta$/i,"")+" · solo per i tester invitati";
     }catch{/* Offline or malformed release: keep explicit unavailable state. */}
   }
   loadRelease();

@@ -1,5 +1,4 @@
-/* The public website never contains a download URL or credential.
-   An approved private repository address may be provided for already-invited testers. */
+/* The public page links only to the authenticated private beta launcher. No credentials or public binary. */
 (() => {
   const link=document.querySelector("#release-link");
   const unavailable=document.querySelector("#release-unavailable");
@@ -8,7 +7,7 @@
     try {
       const url=new URL(value);
       if(url.protocol!=="https:"||url.hostname!=="github.com"||url.username||url.password||url.search||url.hash)return null;
-      if(!/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/releases)?\/?$/.test(url.pathname))return null;
+      if(!/^\/andrea-cantatore\/gatherwyn-beta\/releases\/download\/[A-Za-z0-9._-]+\/GatherwynLauncher\.exe$/.test(url.pathname))return null;
       return url.href;
     } catch {return null;}
   }
